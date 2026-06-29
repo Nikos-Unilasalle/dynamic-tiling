@@ -25,8 +25,8 @@ Extension GNOME Shell de **pavage dynamique de fenêtres façon [Hyprland](https
 ### Depuis les sources
 
 ```bash
-git clone https://github.com/<votre-utilisateur>/dynamic-tiling-gnome.git
-cd dynamic-tiling-gnome
+git clone https://github.com/Nikos-Unilasalle/dynamic-tiling.git
+cd dynamic-tiling
 ./install.sh
 ```
 
