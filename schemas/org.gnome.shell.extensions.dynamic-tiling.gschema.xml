@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dynamic-tiling"
+          path="/org/gnome/shell/extensions/dynamic-tiling/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Tiling actif</summary>
+      <description>Active ou desactive le pavage dynamique des fenetres.</description>
+    </key>
+    <key name="inner-gap" type="i">
+      <default>8</default>
+      <range min="0" max="200"/>
+      <summary>Espace interieur</summary>
+      <description>Espace en pixels entre les fenetres pavees.</description>
+    </key>
+    <key name="outer-gap" type="i">
+      <default>8</default>
+      <range min="0" max="200"/>
+      <summary>Espace exterieur</summary>
+      <description>Espace en pixels entre les fenetres et le bord de l'ecran.</description>
+    </key>
+  </schema>
+</schemalist>

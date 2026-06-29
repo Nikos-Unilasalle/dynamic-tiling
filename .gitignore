@@ -1,0 +1,10 @@
+# Schéma GSettings compilé (regénéré par install.sh / glib-compile-schemas)
+schemas/gschemas.compiled
+
+# Archives générées par `gnome-extensions pack`
+*.shell-extension.zip
+
+# Divers
+*.swp
+*~
+.DS_Store
