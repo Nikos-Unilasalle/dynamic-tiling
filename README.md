@@ -10,6 +10,9 @@ Extension GNOME Shell de **pavage dynamique de fenêtres façon [Hyprland](https
 ## Fonctionnalités
 
 - **Pavage dwindle** : découpe récursive de l'espace en alternant horizontal/vertical selon la forme du rectangle (comme le layout par défaut d'Hyprland).
+- **Redimensionnement à la souris** : glissez le bord d'une fenêtre pavée pour ajuster le ratio du split — la proportion est mémorisée.
+- **Focus au survol** : option pour activer le focus-suit-la-souris (mode `sloppy` de GNOME) tant que l'extension est active ; le réglage d'origine est restauré à la désactivation.
+- **Raccourcis lance-applications** : définissez vos propres raccourcis clavier globaux pour lancer des commandes (façon Hyprland `bind = SUPER, Return, exec, …`), via un onglet dédié dans les préférences.
 - **Multi-écran et multi-bureau** : chaque moniteur et chaque espace de travail est pavé indépendamment.
 - **Interrupteur dans la barre du haut** : active/désactive le pavage instantanément, sans recharger la session.
 - **Gaps configurables** : espace intérieur (entre les fenêtres) et extérieur (avec les bords de l'écran).
@@ -64,8 +67,8 @@ Cliquez sur l'icône de grille dans la barre du haut :
 | `metadata.json` | Manifeste de l'extension |
 | `extension.js` | Point d'entrée : indicateur de la barre du haut et menu |
 | `tiling.js` | Moteur de pavage : suivi des fenêtres + calcul du layout dwindle |
-| `prefs.js` | Fenêtre de préférences (libadwaita) |
-| `schemas/` | Schéma GSettings (`enabled`, `inner-gap`, `outer-gap`) |
+| `prefs.js` | Fenêtre de préférences (libadwaita), onglets *Général* et *Raccourcis* |
+| `schemas/` | Schéma GSettings (`enabled`, `inner-gap`, `outer-gap`, `mouse-resize`, `focus-follows-mouse`, `app-launchers`) |
 
 ### Le moteur en bref
 
@@ -73,19 +76,27 @@ Cliquez sur l'icône de grille dans la barre du haut :
 À chaque événement structurel (ouverture, fermeture, changement de bureau/moniteur,
 fin de manipulation), il filtre les fenêtres « pavables » par moniteur et par espace
 de travail, puis appelle `computeDwindle()` qui découpe récursivement la zone de
-travail en deux à chaque fenêtre, en coupant dans le sens le plus long. Les
+travail en deux à chaque fenêtre, en coupant dans le sens le plus long. Chaque
+coupe porte un **ratio** (0,5 par défaut) ; glisser le bord d'une fenêtre met à
+jour le ratio du split correspondant, ce qui rend le pavage redimensionnable. Les
 rectangles obtenus sont appliqués via `Meta.Window.move_resize_frame()`.
 
-## Limitations connues (v1)
+Les raccourcis lance-applications sont enregistrés dynamiquement via
+`global.display.grab_accelerator()` (pas de clé de schéma fixe par raccourci),
+ce qui autorise un nombre arbitraire de raccourcis stockés en JSON dans la clé
+`app-launchers`.
 
-- Le redimensionnement manuel d'une fenêtre pavée n'ajuste pas encore le ratio de
-  découpe : la fenêtre est re-pavée à l'événement suivant.
-- Pas encore de raccourcis clavier (focus directionnel, swap).
+## Limitations connues
+
+- Les ratios de découpe sont indexés par position dans l'arbre (pas un vrai arbre
+  BSP persistant) : ouvrir/fermer une fenêtre peut décaler à quel split s'applique
+  un ratio mémorisé.
+- Les ratios ne sont pas conservés entre deux sessions.
 
 ## Feuille de route
 
-- [ ] Raccourcis clavier (focus `Super+H/J/K/L`, déplacement, swap)
-- [ ] Ratios de découpe ajustables (vrai arbre BSP)
+- [ ] Raccourcis clavier de gestion (focus `Super+H/J/K/L`, déplacement, swap)
+- [ ] Vrai arbre BSP persistant (ratios attachés aux nœuds)
 - [ ] Swap de fenêtres par glisser-déposer
 - [ ] Choix du layout (dwindle / master-stack)
 

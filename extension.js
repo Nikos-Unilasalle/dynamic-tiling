@@ -1,5 +1,8 @@
 import GObject from 'gi://GObject';
 import St from 'gi://St';
+import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -90,6 +93,25 @@ export default class DynamicTilingExtension extends Extension {
         // Re-paver immediatement quand un gap change.
         this._gapChangedId = this._settings.connect('changed::inner-gap', () => this._manager.retileNow());
         this._gapChangedId2 = this._settings.connect('changed::outer-gap', () => this._manager.retileNow());
+
+        // --- Focus au survol de la souris ---
+        this._wmPrefs = new Gio.Settings({ schema_id: 'org.gnome.desktop.wm.preferences' });
+        this._savedFocusMode = null;
+        this._applyFocusMode();
+        this._focusChangedId = this._settings.connect('changed::focus-follows-mouse',
+            () => this._applyFocusMode());
+
+        // --- Raccourcis lance-applications ---
+        this._grabbers = new Map();
+        this._accelActivatedId = global.display.connect('accelerator-activated',
+            (_display, action) => {
+                const cmd = this._grabbers.get(action);
+                if (cmd)
+                    this._launch(cmd);
+            });
+        this._registerLaunchers();
+        this._launchersChangedId = this._settings.connect('changed::app-launchers',
+            () => this._registerLaunchers());
     }
 
     disable() {
@@ -99,7 +121,23 @@ export default class DynamicTilingExtension extends Extension {
             this._settings.disconnect(this._gapChangedId);
         if (this._gapChangedId2)
             this._settings.disconnect(this._gapChangedId2);
-        this._enabledChangedId = this._gapChangedId = this._gapChangedId2 = 0;
+        if (this._focusChangedId)
+            this._settings.disconnect(this._focusChangedId);
+        if (this._launchersChangedId)
+            this._settings.disconnect(this._launchersChangedId);
+        this._enabledChangedId = this._gapChangedId = this._gapChangedId2 =
+            this._focusChangedId = this._launchersChangedId = 0;
+
+        // Liberer les raccourcis et restaurer le focus-mode.
+        this._ungrabLaunchers();
+        if (this._accelActivatedId) {
+            global.display.disconnect(this._accelActivatedId);
+            this._accelActivatedId = 0;
+        }
+        this._grabbers = null;
+
+        this._restoreFocusMode();
+        this._wmPrefs = null;
 
         this._indicator?.destroy();
         this._indicator = null;
@@ -108,5 +146,72 @@ export default class DynamicTilingExtension extends Extension {
         this._manager = null;
 
         this._settings = null;
+    }
+
+    // ----- focus au survol -----
+
+    _applyFocusMode() {
+        if (this._settings.get_boolean('focus-follows-mouse')) {
+            if (this._savedFocusMode === null)
+                this._savedFocusMode = this._wmPrefs.get_string('focus-mode');
+            this._wmPrefs.set_string('focus-mode', 'sloppy');
+        } else {
+            this._restoreFocusMode();
+        }
+    }
+
+    _restoreFocusMode() {
+        if (this._savedFocusMode !== null) {
+            this._wmPrefs?.set_string('focus-mode', this._savedFocusMode);
+            this._savedFocusMode = null;
+        }
+    }
+
+    // ----- raccourcis lance-applications -----
+
+    _registerLaunchers() {
+        this._ungrabLaunchers();
+
+        let list;
+        try {
+            list = JSON.parse(this._settings.get_string('app-launchers'));
+        } catch (e) {
+            logError(e, 'Dynamic Tiling: app-launchers JSON invalide');
+            return;
+        }
+        if (!Array.isArray(list))
+            return;
+
+        for (const entry of list) {
+            const accel = entry?.accelerator;
+            const command = entry?.command;
+            if (!accel || !command)
+                continue;
+
+            const action = global.display.grab_accelerator(accel, Meta.KeyBindingFlags.NONE);
+            if (action === Meta.KeyBindingAction.NONE) {
+                log(`Dynamic Tiling: impossible de capturer le raccourci "${accel}"`);
+                continue;
+            }
+            const name = Meta.external_binding_name_for_action(action);
+            Main.wm.allowKeybinding(name, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
+            this._grabbers.set(action, command);
+        }
+    }
+
+    _ungrabLaunchers() {
+        if (!this._grabbers)
+            return;
+        for (const action of this._grabbers.keys())
+            global.display.ungrab_accelerator(action);
+        this._grabbers.clear();
+    }
+
+    _launch(command) {
+        try {
+            Gio.Subprocess.new(['/bin/sh', '-c', command], Gio.SubprocessFlags.NONE);
+        } catch (e) {
+            logError(e, `Dynamic Tiling: echec du lancement de "${command}"`);
+        }
     }
 }

@@ -19,5 +19,20 @@
       <summary>Espace exterieur</summary>
       <description>Espace en pixels entre les fenetres et le bord de l'ecran.</description>
     </key>
+    <key name="mouse-resize" type="b">
+      <default>true</default>
+      <summary>Redimensionnement a la souris</summary>
+      <description>Permet d'ajuster le ratio des splits en glissant le bord d'une fenetre pavee.</description>
+    </key>
+    <key name="focus-follows-mouse" type="b">
+      <default>false</default>
+      <summary>Focus au survol de la souris</summary>
+      <description>Active le focus au survol (mode 'sloppy' de mutter) tant que l'extension est active.</description>
+    </key>
+    <key name="app-launchers" type="s">
+      <default>'[]'</default>
+      <summary>Raccourcis lance-applications</summary>
+      <description>Liste JSON d'objets {name, accelerator, command} : raccourcis clavier globaux qui lancent une commande.</description>
+    </key>
   </schema>
 </schemalist>

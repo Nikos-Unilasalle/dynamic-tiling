@@ -5,5 +5,5 @@
   "shell-version": ["48", "49", "50"],
   "settings-schema": "org.gnome.shell.extensions.dynamic-tiling",
   "url": "",
-  "version": 1
+  "version": 2
 }
