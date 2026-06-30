@@ -1,7 +1,7 @@
 {
   "uuid": "dynamic-tiling@habanita.gmail.com",
   "name": "Dynamic Tiling",
-  "description": "Pavage dynamique de fenetres facon Hyprland (layout dwindle), activable/desactivable depuis un menu dans la barre du haut.",
+  "description": "Dynamic window tiling Hyprland-style (dwindle layout), can be enabled/disabled from a top bar menu.",
   "shell-version": ["48", "49", "50"],
   "settings-schema": "org.gnome.shell.extensions.dynamic-tiling",
   "url": "",

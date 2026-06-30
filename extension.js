@@ -25,23 +25,23 @@ class TilingIndicator extends PanelMenu.Button {
         });
         this.add_child(this._icon);
 
-        // Interrupteur principal : active / desactive le tiling.
+        // Main switch: enables / disables tiling.
         this._toggle = new PopupMenu.PopupSwitchMenuItem(
-            'Tiling dynamique',
+            'Dynamic Tiling',
             this._settings.get_boolean('enabled'));
         this._toggle.connect('toggled', (_item, state) => {
             this._settings.set_boolean('enabled', state);
         });
         this.menu.addMenuItem(this._toggle);
 
-        // Reorganiser manuellement.
-        const retileItem = new PopupMenu.PopupMenuItem('Reorganiser maintenant');
+        // Reorganize manually.
+        const retileItem = new PopupMenu.PopupMenuItem('Retile Now');
         retileItem.connect('activate', () => this._manager.retileNow());
         this.menu.addMenuItem(retileItem);
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        // Acces aux preferences.
+        // Access to preferences.
         const prefsItem = new PopupMenu.PopupMenuItem('Preferences...');
         prefsItem.connect('activate', () => this._onPrefs());
         this.menu.addMenuItem(prefsItem);
@@ -176,7 +176,7 @@ export default class DynamicTilingExtension extends Extension {
         try {
             list = JSON.parse(this._settings.get_string('app-launchers'));
         } catch (e) {
-            logError(e, 'Dynamic Tiling: app-launchers JSON invalide');
+            logError(e, 'Dynamic Tiling: invalid app-launchers JSON');
             return;
         }
         if (!Array.isArray(list))
@@ -190,7 +190,7 @@ export default class DynamicTilingExtension extends Extension {
 
             const action = global.display.grab_accelerator(accel, Meta.KeyBindingFlags.NONE);
             if (action === Meta.KeyBindingAction.NONE) {
-                log(`Dynamic Tiling: impossible de capturer le raccourci "${accel}"`);
+                log(`Dynamic Tiling: unable to grab shortcut "${accel}"`);
                 continue;
             }
             const name = Meta.external_binding_name_for_action(action);
@@ -211,7 +211,7 @@ export default class DynamicTilingExtension extends Extension {
         try {
             Gio.Subprocess.new(['/bin/sh', '-c', command], Gio.SubprocessFlags.NONE);
         } catch (e) {
-            logError(e, `Dynamic Tiling: echec du lancement de "${command}"`);
+            logError(e, `Dynamic Tiling: failed to launch "${command}"`);
         }
     }
 }

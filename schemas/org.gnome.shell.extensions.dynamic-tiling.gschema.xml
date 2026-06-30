@@ -4,35 +4,35 @@
           path="/org/gnome/shell/extensions/dynamic-tiling/">
     <key name="enabled" type="b">
       <default>true</default>
-      <summary>Tiling actif</summary>
-      <description>Active ou desactive le pavage dynamique des fenetres.</description>
+      <summary>Tiling active</summary>
+      <description>Enable or disable dynamic window tiling.</description>
     </key>
     <key name="inner-gap" type="i">
       <default>8</default>
       <range min="0" max="200"/>
-      <summary>Espace interieur</summary>
-      <description>Espace en pixels entre les fenetres pavees.</description>
+      <summary>Inner gap</summary>
+      <description>Space in pixels between tiled windows.</description>
     </key>
     <key name="outer-gap" type="i">
       <default>8</default>
       <range min="0" max="200"/>
-      <summary>Espace exterieur</summary>
-      <description>Espace en pixels entre les fenetres et le bord de l'ecran.</description>
+      <summary>Outer gap</summary>
+      <description>Space in pixels between windows and the screen edge.</description>
     </key>
     <key name="mouse-resize" type="b">
       <default>true</default>
-      <summary>Redimensionnement a la souris</summary>
-      <description>Permet d'ajuster le ratio des splits en glissant le bord d'une fenetre pavee.</description>
+      <summary>Mouse resizing</summary>
+      <description>Allows adjusting split ratios by dragging the edge of a tiled window.</description>
     </key>
     <key name="focus-follows-mouse" type="b">
       <default>false</default>
-      <summary>Focus au survol de la souris</summary>
-      <description>Active le focus au survol (mode 'sloppy' de mutter) tant que l'extension est active.</description>
+      <summary>Focus follows mouse</summary>
+      <description>Enables focus follows mouse (mutter's 'sloppy' mode) while the extension is active.</description>
     </key>
     <key name="app-launchers" type="s">
       <default>'[]'</default>
-      <summary>Raccourcis lance-applications</summary>
-      <description>Liste JSON d'objets {name, accelerator, command} : raccourcis clavier globaux qui lancent une commande.</description>
+      <summary>Application launcher shortcuts</summary>
+      <description>JSON list of {name, accelerator, command} objects: global keyboard shortcuts that launch a command.</description>
     </key>
   </schema>
 </schemalist>

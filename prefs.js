@@ -30,49 +30,49 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
         window.add(page);
 
         const group = new Adw.PreferencesGroup({
-            title: 'Pavage',
-            description: 'Reglages du pavage dynamique facon Hyprland.',
+            title: 'Tiling',
+            description: 'Settings for Hyprland-style dynamic window tiling.',
         });
         page.add(group);
 
         const enabledRow = new Adw.SwitchRow({
-            title: 'Tiling dynamique',
-            subtitle: 'Pave automatiquement les fenetres.',
+            title: 'Dynamic Tiling',
+            subtitle: 'Automatically tiles windows.',
         });
         group.add(enabledRow);
         settings.bind('enabled', enabledRow, 'active', Gio.SettingsBindFlags.DEFAULT);
 
         const innerRow = new Adw.SpinRow({
-            title: 'Espace interieur (px)',
-            subtitle: 'Entre les fenetres.',
+            title: 'Inner gap (px)',
+            subtitle: 'Between windows.',
             adjustment: new Gtk.Adjustment({ lower: 0, upper: 200, step_increment: 1 }),
         });
         group.add(innerRow);
         settings.bind('inner-gap', innerRow, 'value', 0);
 
         const outerRow = new Adw.SpinRow({
-            title: 'Espace exterieur (px)',
-            subtitle: 'Entre les fenetres et le bord de l\'ecran.',
+            title: 'Outer gap (px)',
+            subtitle: 'Between windows and screen edges.',
             adjustment: new Gtk.Adjustment({ lower: 0, upper: 200, step_increment: 1 }),
         });
         group.add(outerRow);
         settings.bind('outer-gap', outerRow, 'value', 0);
 
         const behaviorGroup = new Adw.PreferencesGroup({
-            title: 'Comportement',
+            title: 'Behavior',
         });
         page.add(behaviorGroup);
 
         const resizeRow = new Adw.SwitchRow({
-            title: 'Redimensionnement a la souris',
-            subtitle: 'Glissez le bord d\'une fenetre pour ajuster le ratio du split.',
+            title: 'Mouse resizing',
+            subtitle: 'Drag window edges to adjust the split ratio.',
         });
         behaviorGroup.add(resizeRow);
         settings.bind('mouse-resize', resizeRow, 'active', Gio.SettingsBindFlags.DEFAULT);
 
         const focusRow = new Adw.SwitchRow({
-            title: 'Focus au survol de la souris',
-            subtitle: 'Active le mode \'sloppy\' de GNOME tant que l\'extension est active.',
+            title: 'Focus follows mouse',
+            subtitle: 'Enables GNOME\'s \'sloppy\' focus mode while the extension is active.',
         });
         behaviorGroup.add(focusRow);
         settings.bind('focus-follows-mouse', focusRow, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -80,21 +80,21 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
 
     _fillShortcutsPage(window, settings) {
         const page = new Adw.PreferencesPage({
-            title: 'Raccourcis',
+            title: 'Shortcuts',
             icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
         });
         window.add(page);
 
         const group = new Adw.PreferencesGroup({
-            title: 'Lance-applications',
-            description: 'Raccourcis clavier globaux qui lancent une commande (facon Hyprland : bind = SUPER, Return, exec, …).',
+            title: 'Application Launchers',
+            description: 'Global keyboard shortcuts to launch commands (like Hyprland: bind = SUPER, Return, exec, …).',
         });
         page.add(group);
 
         const addButton = new Gtk.Button({
             icon_name: 'list-add-symbolic',
             valign: Gtk.Align.CENTER,
-            tooltip_text: 'Ajouter un raccourci',
+            tooltip_text: 'Add shortcut',
         });
         addButton.add_css_class('flat');
         group.set_header_suffix(addButton);
@@ -113,8 +113,8 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
 
             if (state.launchers.length === 0) {
                 const empty = new Adw.ActionRow({
-                    title: 'Aucun raccourci',
-                    subtitle: 'Cliquez sur + pour en ajouter un.',
+                    title: 'No shortcuts',
+                    subtitle: 'Click + to add one.',
                 });
                 group.add(empty);
                 state.rows.push(empty);
@@ -160,20 +160,20 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
 
     _buildLauncherRow(window, launcher, { onChanged, onShortcut, onDelete }) {
         const row = new Adw.ExpanderRow({
-            title: launcher.name || 'Sans nom',
-            subtitle: launcher.accelerator || 'Aucun raccourci',
+            title: launcher.name || 'Unnamed',
+            subtitle: launcher.accelerator || 'No shortcut',
         });
 
-        const nameRow = new Adw.EntryRow({ title: 'Nom' });
+        const nameRow = new Adw.EntryRow({ title: 'Name' });
         nameRow.set_text(launcher.name || '');
         nameRow.connect('changed', () => {
             launcher.name = nameRow.get_text();
-            row.set_title(launcher.name || 'Sans nom');
+            row.set_title(launcher.name || 'Unnamed');
             onChanged();
         });
         row.add_row(nameRow);
 
-        const cmdRow = new Adw.EntryRow({ title: 'Commande' });
+        const cmdRow = new Adw.EntryRow({ title: 'Command' });
         cmdRow.set_text(launcher.command || '');
         cmdRow.connect('changed', () => {
             launcher.command = cmdRow.get_text();
@@ -181,14 +181,14 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
         });
         row.add_row(cmdRow);
 
-        const shortcutRow = new Adw.ActionRow({ title: 'Raccourci' });
+        const shortcutRow = new Adw.ActionRow({ title: 'Shortcut' });
         const shortcutLabel = new Gtk.ShortcutLabel({
             accelerator: launcher.accelerator || '',
-            disabled_text: 'Aucun',
+            disabled_text: 'None',
             valign: Gtk.Align.CENTER,
         });
         const setButton = new Gtk.Button({
-            label: 'Definir…',
+            label: 'Define…',
             valign: Gtk.Align.CENTER,
         });
         setButton.connect('clicked', () =>
@@ -197,7 +197,7 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
         shortcutRow.add_suffix(setButton);
         row.add_row(shortcutRow);
 
-        const deleteRow = new Adw.ActionRow({ title: 'Supprimer ce raccourci' });
+        const deleteRow = new Adw.ActionRow({ title: 'Delete this shortcut' });
         const deleteButton = new Gtk.Button({
             icon_name: 'user-trash-symbolic',
             valign: Gtk.Align.CENTER,
@@ -217,7 +217,7 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
             transient_for: parent,
             default_width: 400,
             default_height: 180,
-            title: 'Nouveau raccourci',
+            title: 'New Shortcut',
         });
 
         const box = new Gtk.Box({
@@ -227,7 +227,7 @@ export default class DynamicTilingPrefs extends ExtensionPreferences {
             margin_top: 24, margin_bottom: 24, margin_start: 24, margin_end: 24,
         });
         box.append(new Gtk.Label({
-            label: 'Appuyez sur la combinaison souhaitee.\nRetour arriere pour effacer, Echap pour annuler.',
+            label: 'Press the desired key combination.\nBackspace to clear, Esc to cancel.',
             justify: Gtk.Justification.CENTER,
         }));
         dialog.set_content(box);
