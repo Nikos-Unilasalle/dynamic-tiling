@@ -1,31 +1,31 @@
 # Dynamic Tiling
 
-Extension GNOME Shell de **pavage dynamique de fenêtres façon [Hyprland](https://hyprland.org/)** (layout *dwindle*), **activable/désactivable** à la volée depuis un menu dans la barre du haut.
+GNOME Shell extension for **dynamic window tiling in the style of [Hyprland](https://hyprland.org/)** (layout *dwindle*), **enable/disable** on the fly from a menu in the top bar.
 
-À chaque ouverture ou fermeture de fenêtre, l'espace de l'écran est redécoupé automatiquement — sans avoir à déplacer les fenêtres à la main.
+At each window opening or closing, screen space is automatically partitioned — without having to manually move windows.
 
 ![GNOME Shell 50](https://img.shields.io/badge/GNOME%20Shell-48%20%7C%2049%20%7C%2050-blue)
 ![Wayland](https://img.shields.io/badge/Session-Wayland%20%26%20X11-green)
 
-## Fonctionnalités
+## Features
 
-- **Pavage dwindle** : découpe récursive de l'espace en alternant horizontal/vertical selon la forme du rectangle (comme le layout par défaut d'Hyprland).
-- **Redimensionnement à la souris** : glissez le bord d'une fenêtre pavée pour ajuster le ratio du split — la proportion est mémorisée.
-- **Focus au survol** : option pour activer le focus-suit-la-souris (mode `sloppy` de GNOME) tant que l'extension est active ; le réglage d'origine est restauré à la désactivation.
-- **Raccourcis lance-applications** : définissez vos propres raccourcis clavier globaux pour lancer des commandes (façon Hyprland `bind = SUPER, Return, exec, …`), via un onglet dédié dans les préférences.
-- **Multi-écran et multi-bureau** : chaque moniteur et chaque espace de travail est pavé indépendamment.
-- **Interrupteur dans la barre du haut** : active/désactive le pavage instantanément, sans recharger la session.
-- **Gaps configurables** : espace intérieur (entre les fenêtres) et extérieur (avec les bords de l'écran).
-- **Respecte les fenêtres flottantes** : dialogues, fenêtres transitoires, plein écran et fenêtres épinglées sur tous les bureaux ne sont pas pavés.
+- **Dwindle tiling**: recursive partitioning of space by alternating horizontal/vertical splits according to the shape of the rectangle (like the default layout of Hyprland).
+- **Mouse resizing**: drag the edge of a tiled window to adjust the split ratio — the proportion is memorized.
+- **Focus on hover**: option to enable focus-follows-mouse (GNOME's `sloppy` mode) as long as the extension is active; the original setting is restored upon deactivation.
+- **Application launcher shortcuts**: define your own global keyboard shortcuts to launch commands (like Hyprland's `bind = SUPER, Return, exec, …`), via a dedicated tab in the preferences.
+- **Multi-monitor and multi-workspace**: each monitor and workspace is tiled independently.
+- **Top bar switch**: enable/disable tiling instantly, without reloading the session.
+- **Configurable gaps**: inner gaps (between windows) and outer gaps (with screen edges).
+- **Respects floating windows**: dialogs, transient windows, fullscreen, and windows pinned to all workspaces are not tiled.
 
-## Prérequis
+## Prerequisites
 
-- GNOME Shell **48, 49 ou 50**
-- Session **Wayland** ou **X11**
+- GNOME Shell **48, 49 or 50**
+- **Wayland** or **X11** session
 
 ## Installation
 
-### Depuis les sources
+### From source
 
 ```bash
 git clone https://github.com/Nikos-Unilasalle/dynamic-tiling.git
@@ -33,83 +33,72 @@ cd dynamic-tiling
 ./install.sh
 ```
 
-Le script copie les fichiers vers
+The script copies the files to
 `~/.local/share/gnome-shell/extensions/dynamic-tiling@habanita.gmail.com/`
-et compile le schéma GSettings.
+and compiles the GSettings schema.
 
 ### Activation
 
-> **Sur Wayland**, GNOME Shell ne peut pas charger une nouvelle extension à chaud :
-> il faut **se déconnecter puis se reconnecter** (sur X11 : `Alt+F2`, taper `r`, Entrée).
+> **On Wayland**, GNOME Shell cannot hot-reload a new extension:
+> you must **log out and log back in** (on X11: `Alt+F2`, type `r`, Enter).
 
-Ensuite :
+Then:
 
 ```bash
 gnome-extensions enable dynamic-tiling@habanita.gmail.com
 ```
 
-Une icône en forme de grille apparaît dans la barre du haut.
+A grid icon appears in the top bar.
 
-## Utilisation
+## Usage
 
-Cliquez sur l'icône de grille dans la barre du haut :
+Click on the grid icon in the top bar:
 
-| Entrée du menu | Effet |
+| Menu Entry | Effect |
 |---|---|
-| **Tiling dynamique** | Active / désactive le pavage |
-| **Réorganiser maintenant** | Force un re-pavage immédiat |
-| **Préférences…** | Ouvre les réglages (gaps) |
+| **Dynamic Tiling** | Enable / disable tiling |
+| **Retile Now** | Forces an immediate retile |
+| **Preferences…** | Opens settings (gaps) |
 
 ## Architecture
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `metadata.json` | Manifeste de l'extension |
-| `extension.js` | Point d'entrée : indicateur de la barre du haut et menu |
-| `tiling.js` | Moteur de pavage : suivi des fenêtres + calcul du layout dwindle |
-| `prefs.js` | Fenêtre de préférences (libadwaita), onglets *Général* et *Raccourcis* |
-| `schemas/` | Schéma GSettings (`enabled`, `inner-gap`, `outer-gap`, `mouse-resize`, `focus-follows-mouse`, `app-launchers`) |
+| `metadata.json` | Extension manifest |
+| `extension.js` | Entry point: top bar indicator and menu |
+| `tiling.js` | Tiling engine: window tracking + calculation of dwindle layout |
+| `prefs.js` | Preferences window (libadwaita), *General* and *Shortcuts* tabs |
+| `schemas/` | GSettings schema (`enabled`, `inner-gap`, `outer-gap`, `mouse-resize`, `focus-follows-mouse`, `app-launchers`) |
 
-### Le moteur en bref
+### Engine in brief
 
-`tiling.js` maintient une liste ordonnée des fenêtres (la plus récente en tête).
-À chaque événement structurel (ouverture, fermeture, changement de bureau/moniteur,
-fin de manipulation), il filtre les fenêtres « pavables » par moniteur et par espace
-de travail, puis appelle `computeDwindle()` qui découpe récursivement la zone de
-travail en deux à chaque fenêtre, en coupant dans le sens le plus long. Chaque
-coupe porte un **ratio** (0,5 par défaut) ; glisser le bord d'une fenêtre met à
-jour le ratio du split correspondant, ce qui rend le pavage redimensionnable. Les
-rectangles obtenus sont appliqués via `Meta.Window.move_resize_frame()`.
+`tiling.js` maintains an ordered list of windows (the most recent first).
+Upon every structural event (opening, closing, workspace/monitor change, end of grab/resize), it filters "tileable" windows by monitor and workspace, then calls `computeDwindle()` which recursively splits the workspace in two for each window, cutting along the longer dimension. Each split carries a **ratio** (0.5 by default); dragging the edge of a window updates the ratio of the corresponding split, making the tiling resizable. The obtained rectangles are applied via `Meta.Window.move_resize_frame()`.
 
-Les raccourcis lance-applications sont enregistrés dynamiquement via
-`global.display.grab_accelerator()` (pas de clé de schéma fixe par raccourci),
-ce qui autorise un nombre arbitraire de raccourcis stockés en JSON dans la clé
-`app-launchers`.
+Application launcher shortcuts are dynamically registered via `global.display.grab_accelerator()` (no fixed schema key per shortcut), allowing an arbitrary number of shortcuts stored as JSON in the `app-launchers` key.
 
-## Limitations connues
+## Known Limitations
 
-- Les ratios de découpe sont indexés par position dans l'arbre (pas un vrai arbre
-  BSP persistant) : ouvrir/fermer une fenêtre peut décaler à quel split s'applique
-  un ratio mémorisé.
-- Les ratios ne sont pas conservés entre deux sessions.
+- Split ratios are indexed by position in the tree (not a true persistent BSP tree): opening/closing a window may shift which split a memorized ratio applies to.
+- Ratios are not kept between sessions.
 
-## Feuille de route
+## Roadmap
 
-- [ ] Raccourcis clavier de gestion (focus `Super+H/J/K/L`, déplacement, swap)
-- [ ] Vrai arbre BSP persistant (ratios attachés aux nœuds)
-- [ ] Swap de fenêtres par glisser-déposer
-- [ ] Choix du layout (dwindle / master-stack)
+- [ ] Keyboard shortcuts for window management (focus `Super+H/J/K/L`, move, swap)
+- [ ] True persistent BSP tree (ratios attached to nodes)
+- [ ] Drag-and-drop window swapping
+- [ ] Layout selection (dwindle / master-stack)
 
-## Développement
+## Development
 
 ```bash
-# Recompiler le schéma après modification
+# Recompile the schema after modification
 glib-compile-schemas schemas/
 
-# Suivre les logs de l'extension
+# Follow the extension logs
 journalctl --user -f -o cat /usr/bin/gnome-shell | grep -i dynamic-tiling
 ```
 
-## Licence
+## License
 
 [MIT](LICENSE)
