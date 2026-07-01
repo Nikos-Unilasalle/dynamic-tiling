@@ -2,7 +2,7 @@ import Meta from 'gi://Meta';
 import GLib from 'gi://GLib';
 
 // Log de diagnostic (journald). A repasser a false avant de commiter.
-const DEBUG = false;
+const DEBUG = true;
 function dlog(msg) {
     if (DEBUG)
         log(`[dynamic-tiling] ${msg}`);
@@ -113,9 +113,9 @@ export class TilingManager {
             obj.disconnect(id);
         this._globalSignals = [];
 
-        for (const [win, ids] of this._winSignals) {
-            for (const id of ids)
-                win.disconnect(id);
+        for (const [winId, data] of this._winSignals) {
+            for (const id of data.ids)
+                data.win.disconnect(id);
         }
         this._winSignals.clear();
         this._order = [];
@@ -144,16 +144,21 @@ export class TilingManager {
     }
 
     _trackWindow(win) {
-        if (this._winSignals.has(win))
+        if (!win || typeof win.get_id !== 'function')
             return;
 
-        if (this._isTileable(win) && !this._order.includes(win))
+        const winId = win.get_id();
+        if (this._winSignals.has(winId))
+            return;
+
+        if (!this._order.some(w => w.get_id && w.get_id() === winId))
             this._order.unshift(win); // la plus recente en tete
 
         const ids = [
             win.connect('unmanaged', () => this._onWindowRemoved(win)),
             win.connect('notify::minimized', () => this._queueRetile()),
             win.connect('workspace-changed', () => this._queueRetile()),
+            win.connect('notify::fullscreen', () => this._queueRetile()),
             // Firefox / Thunderbird restaurent leur etat "maximise" de facon
             // asynchrone, apres notre premier pavage : la fenetre se retrouve
             // maximisee par-dessus sa tuile. On re-pave quand l'appli se
@@ -161,39 +166,67 @@ export class TilingManager {
             win.connect('notify::maximized-horizontally', () => this._queueRetile()),
             win.connect('notify::maximized-vertically', () => this._queueRetile()),
         ];
-        this._winSignals.set(win, ids);
+        this._winSignals.set(winId, { win, ids });
     }
 
     _onWindowRemoved(win) {
-        const ids = this._winSignals.get(win);
-        if (ids) {
-            for (const id of ids)
-                win.disconnect(id);
-            this._winSignals.delete(win);
+        if (!win || typeof win.get_id !== 'function')
+            return;
+
+        const winId = win.get_id();
+        const data = this._winSignals.get(winId);
+        if (data) {
+            for (const id of data.ids)
+                data.win.disconnect(id);
+            this._winSignals.delete(winId);
         }
-        const idx = this._order.indexOf(win);
+        const idx = this._order.findIndex(w => w.get_id && w.get_id() === winId);
         if (idx !== -1)
             this._order.splice(idx, 1);
         this._queueRetile();
     }
 
     _isTileable(win) {
-        if (!win)
+        if (!win) {
+            dlog(`_isTileable false for ${win}: win is null/undefined`);
             return false;
-        if (win.window_type !== Meta.WindowType.NORMAL)
+        }
+        const title = win.get_title?.() ?? 'Untitled';
+        if (win.window_type !== Meta.WindowType.NORMAL) {
+            dlog(`_isTileable false for "${title}": window_type is ${win.window_type} (not NORMAL)`);
             return false;
-        if (win.is_skip_taskbar())
+        }
+        if (win.is_skip_taskbar()) {
+            dlog(`_isTileable false for "${title}": is_skip_taskbar is true`);
             return false;
-        if (win.get_transient_for() !== null)
+        }
+        if (win.get_transient_for() !== null) {
+            dlog(`_isTileable false for "${title}": transient_for is not null`);
             return false;
-        if (win.is_on_all_workspaces())
+        }
+        if (win.is_on_all_workspaces()) {
+            dlog(`_isTileable false for "${title}": is_on_all_workspaces is true`);
             return false;
-        if (win.minimized)
+        }
+        if (win.minimized) {
+            dlog(`_isTileable false for "${title}": minimized is true`);
             return false;
-        if (win.is_fullscreen())
+        }
+        if (win.is_fullscreen()) {
+            dlog(`_isTileable false for "${title}": is_fullscreen is true`);
             return false;
-        if (!win.allows_resize() || !win.allows_move())
-            return false;
+        }
+        const isMaximized = win.maximized_horizontally || win.maximized_vertically;
+        if (!isMaximized) {
+            if (!win.allows_resize()) {
+                dlog(`_isTileable false for "${title}": allows_resize is false`);
+                return false;
+            }
+            if (!win.allows_move()) {
+                dlog(`_isTileable false for "${title}": allows_move is false`);
+                return false;
+            }
+        }
         return true;
     }
 
@@ -202,12 +235,16 @@ export class TilingManager {
     _onGrabBegin(args) {
         // Signature mutter : (display, window, op). On reste tolerant.
         const win = args.find(a => a instanceof Meta.Window) ?? null;
-        if (win && this._isTileable(win) && this._order.includes(win)) {
-            const r = win.get_frame_rect();
-            this._grab = { win, rect: { x: r.x, y: r.y, width: r.width, height: r.height } };
-        } else {
-            this._grab = null;
+        if (win && this._isTileable(win)) {
+            const winId = win.get_id ? win.get_id() : null;
+            const trackedWin = this._order.find(w => w === win || (winId !== null && w.get_id && w.get_id() === winId));
+            if (trackedWin) {
+                const r = trackedWin.get_frame_rect();
+                this._grab = { win: trackedWin, rect: { x: r.x, y: r.y, width: r.width, height: r.height } };
+                return;
+            }
         }
+        this._grab = null;
     }
 
     _onGrabEnd(args) {
@@ -215,19 +252,22 @@ export class TilingManager {
         const grab = this._grab;
         this._grab = null;
 
-        if (grab && win === grab.win) {
-            const n = win.get_frame_rect();
-            const o = grab.rect;
-            // On distingue resize / deplacement par la geometrie (les valeurs de
-            // l'enum Meta.GrabOp ont change entre versions de GNOME : peu fiable).
-            const resized = Math.abs(n.width - o.width) > MOVE_THRESHOLD ||
-                            Math.abs(n.height - o.height) > MOVE_THRESHOLD;
-            const moved = Math.abs(n.x - o.x) > MOVE_THRESHOLD ||
-                          Math.abs(n.y - o.y) > MOVE_THRESHOLD;
-            if (resized && this._settings.get_boolean('mouse-resize'))
-                this._applyResize(win, o);
-            else if (moved)
-                this._trySwap(win);
+        if (grab && win) {
+            const winId = win.get_id ? win.get_id() : null;
+            if (win === grab.win || (winId !== null && grab.win.get_id && grab.win.get_id() === winId)) {
+                const n = grab.win.get_frame_rect();
+                const o = grab.rect;
+                // On distingue resize / deplacement par la geometrie (les valeurs de
+                // l'enum Meta.GrabOp ont change entre versions de GNOME : peu fiable).
+                const resized = Math.abs(n.width - o.width) > MOVE_THRESHOLD ||
+                                Math.abs(n.height - o.height) > MOVE_THRESHOLD;
+                const moved = Math.abs(n.x - o.x) > MOVE_THRESHOLD ||
+                              Math.abs(n.y - o.y) > MOVE_THRESHOLD;
+                if (resized && this._settings.get_boolean('mouse-resize'))
+                    this._applyResize(grab.win, o);
+                else if (moved)
+                    this._trySwap(grab.win);
+            }
         }
 
         this._queueRetile();
@@ -362,10 +402,14 @@ export class TilingManager {
     // Contexte de pavage pour un (workspace, moniteur) : fenetres concernees,
     // zone disponible, gap interieur, et la cle de stockage des ratios.
     _layoutFor(ws, m) {
-        const wins = this._order.filter(w =>
-            this._isTileable(w) &&
-            w.get_workspace() === ws &&
-            w.get_monitor() === m);
+        const wins = this._order.filter(w => {
+            if (!this._isTileable(w))
+                return false;
+            const wWs = w.get_workspace();
+            if (!wWs || !ws)
+                return false;
+            return wWs.index() === ws.index() && w.get_monitor() === m;
+        });
         if (wins.length === 0)
             return null;
 
@@ -407,8 +451,19 @@ export class TilingManager {
             for (let i = 0; i < ctx.wins.length; i++) {
                 const win = ctx.wins[i];
                 const r = rects[i];
-                if (win.maximized_horizontally || win.maximized_vertically)
-                    win.unmaximize(Meta.MaximizeFlags.BOTH);
+                if (win.maximized_horizontally || win.maximized_vertically) {
+                    if (typeof win.unmaximize === 'function') {
+                        try {
+                            win.unmaximize();
+                        } catch (e) {
+                            try {
+                                win.unmaximize(Meta.MaximizeFlags.BOTH);
+                            } catch (e2) {
+                                dlog(`unmaximize failed: ${e2}`);
+                            }
+                        }
+                    }
+                }
                 win.move_resize_frame(false, r.x, r.y, r.width, r.height);
             }
         }
